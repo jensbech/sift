@@ -7,11 +7,28 @@ cd "${ROOT_DIR}"
 
 APP_NAME="Sift"
 BUNDLE_ID="com.local.sift"
-BUILD_DIR=".build/release"
 APP_BUNDLE="build/${APP_NAME}.app"
 CONTENTS="${APP_BUNDLE}/Contents"
 
+# SwiftUI's @State is a macro in recent SDKs; its plugin (SwiftUIMacros) ships
+# only with Xcode, not the Command Line Tools. Prefer Xcode when it's installed.
+if [ -z "${DEVELOPER_DIR:-}" ] && [[ "$(xcode-select -p 2>/dev/null)" == *CommandLineTools* ]]; then
+    for xcode in /Applications/Xcode.app /Applications/Xcode*.app; do
+        if [ -d "${xcode}/Contents/Developer" ]; then
+            export DEVELOPER_DIR="${xcode}/Contents/Developer"
+            echo "Using ${xcode} (xcode-select points at Command Line Tools)"
+            break
+        fi
+    done
+    if [ -z "${DEVELOPER_DIR:-}" ]; then
+        echo "error: building Sift needs Xcode (SwiftUI macros aren't in the Command Line Tools)." >&2
+        echo "       Install Xcode, then: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer" >&2
+        exit 1
+    fi
+fi
+
 swift build -c release
+BUILD_DIR="$(swift build -c release --show-bin-path)"
 
 if [ ! -f Resources/Sift.icns ]; then
     "${SCRIPT_DIR}/make-icon.sh"
