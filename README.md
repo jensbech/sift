@@ -1,18 +1,10 @@
 <h1 align="center">Sift</h1>
 
-<p align="center">A minimal Spotlight-style macOS launcher. ⌘Space to find apps, bookmarks, devices, system controls, and what's playing — fast, frosted, and fully keyboard-driven.</p>
+<p align="center">A Spotlight-style macOS launcher. ⌘Space finds apps, bookmarks, Bluetooth and audio devices, system commands and what's playing, in one keyboard-driven panel.</p>
 
 <img width="569" height="410" alt="image" src="https://github.com/user-attachments/assets/b0d7a121-8320-499b-8150-715a3f5b7d3e" />
 
 This app is fully vibe coded.
-
-## What it does
-
-Sift is one panel with three things stitched together:
-
-- A **launcher** (`⌘Space`) that fuzzy-matches your installed apps, your bookmarks, your Bluetooth devices, your audio outputs, and a handful of system commands — all in the same list.
-- A **bookmarks panel** (`⇧⌘Space`) for URLs only, with optional Zen browser import and per-environment groups (Local / Dev / Test / Prod) that collapse into a single row you expand with `→`.
-- A **status strip** under the search field that shows what's playing right now: a real-time audio visualizer driven by the system mix, a pill per app currently producing sound, the active output device, and the now-playing track when the source publishes one.
 
 ## Now-playing strip
 
@@ -20,42 +12,26 @@ When any app is producing audio, a strip appears under the search field:
 
 ![Now-playing strip with visualizer, headphone pill, and source app pills](docs/playing-strip.svg)
 
-- The bars on the left are an **actual audio visualizer** — a [`CATapDescription`](https://developer.apple.com/documentation/coreaudio/catapdescription) tap over all system audio processes drives the per-frame RMS+peak you're looking at. Quiet songs read low; loud ones reach the top.
-- Each **source pill** is a real app currently outputting audio, with its icon and localized name. Pills update when apps start/stop playing.
+- The bars on the left come from a [`CATapDescription`](https://developer.apple.com/documentation/coreaudio/catapdescription) tap on system audio, drawn as per-frame RMS and peak.
+- Each **source pill** is an app currently producing audio, with its icon and localized name.
 - The **device pill** shows the active output (headphones, speaker, AirPlay receiver, etc.).
-- When the source publishes Now Playing info (Music, Safari, Podcasts, Spotify, etc.), the song title and artist appear inline. Apps that bypass macOS's media session (Teams call audio, browsers without media-key handling) still show as a source pill — they just don't get track text.
+- When the source publishes Now Playing info (Music, Safari, Podcasts, Spotify, etc.), the title and artist appear inline. Apps that bypass macOS's media session (Teams call audio, browsers without media-key handling) still get a source pill, just no track text.
 
-The strip is visible idle *and* during search, anchored to the bottom of the panel.
+The strip shows both idle and during search, anchored to the bottom of the panel.
 
 ## Environment-grouped bookmarks
 
-If you have a Local / Dev / Test / Prod (etc.) variant of the same URL, Sift collapses them into a single row and lets you expand with `→`:
+If the same URL exists as `dev`, `test`, `stage`, `staging` or `prod` variants (matched by `.dev.` or `-dev.` and so on in the host), Sift collapses them into one row. `→` expands the row to show every variant with its environment icon, and `Enter` opens the highlighted one.
 
-Pressing `Enter` on the row launches the default variant (Prod-ish). Pressing `→` reveals all variants with their environment icons; pick one and `Enter` to open. `⌥C` copies the highlighted URL with a brief "COPIED" badge — works both on the row and on a specific variant inside the expanded view.
+`Enter` on the collapsed row opens the first variant that exists, in the order dev, test, stage, staging, prod.
 
-## Features
-
-- **Fuzzy app search** — every installed app is searchable by default; opt out per-app in Settings.
-- **Bookmarks** — `⇧⌘Space` panel for URLs, with optional Zen browser import and a custom list you maintain in Settings. URLs that share a template (`*.dev.x.com`, `*.test.x.com`, …) automatically group into a single env-row.
-- **Devices** — connect/disconnect paired Bluetooth devices and switch audio outputs (incl. AirPlay) from search.
-- **Sleep controls** — search `disable sleep` / `enable sleep` (built-in commands rank above apps). A clickable yellow eye next to the search field doubles as a one-tap toggle; the menu bar icon also turns yellow when sleep is forced on.
-- **Screenshot region** — built-in `screenshot` command captures a region (marquee → save to clipboard + annotate window). A small selection icon next to the search field triggers the same thing.
-- **Now-playing strip** — real-time CATap audio visualizer, per-app source pills, active output device, and track/artist when published.
-- **Copy bookmark URL** — `⌥C` on any bookmark row (or env-variant in the expanded view) copies the URL.
-- **Smart ranking** — apps outrank bookmarks when both match; built-in commands (`sleep`, `screenshot`) outrank everything when they match. Short queries (`e`, `te`) are restricted to tight matches so the list stays short.
-- **Customizable global hotkeys** — rebind both `⌘Space` (launcher) and `⇧⌘Space` (bookmarks) in Settings → Shortcuts.
-- **Panel position picker** — a 7×7 grid puts the launcher anywhere on screen.
-- **Backdrop** — optional blur + dim of the rest of the desktop while Sift is open, with its own intensity slider.
-- **Psychedelic mode** — opt-in backdrop animation. Picks one of **20** distinct effects at random each open.
-- **Custom menu bar popover** — clicking the menu bar icon opens a frosted SwiftUI panel (Settings, Quit) instead of a system NSMenu.
-- **Launch at login** — toggleable in Settings.
-- **Editorial-dark Settings UI** — single-window sidebar layout with numbered sections, serif headings, monospace eyebrow labels.
+`⌥C` copies the highlighted URL and shows a "COPIED" badge. It works on the row and on a variant in the expanded view.
 
 ## Requirements
 
-- macOS 14+ (audio visualizer needs 14.2+)
-- Swift toolchain (Command Line Tools is enough — no full Xcode needed)
-- [`just`](https://github.com/casey/just) for the task runner (or invoke the scripts in `scripts/` directly)
+- macOS 14+ (the audio visualizer needs 14.2+)
+- Xcode, not just the Command Line Tools: the build script looks for `/Applications/Xcode*.app`, because SwiftUI macros ship only with Xcode
+- [`just`](https://github.com/casey/just) as the task runner
 
 ## Build
 
@@ -66,7 +42,7 @@ open build/Sift.app
 just run
 ```
 
-All tasks run through `just`; see `just` for the full list. Recipes wrap the scripts in `scripts/`, which are also safe to invoke directly.
+`just` lists all tasks.
 
 ## First-run setup
 
@@ -76,7 +52,7 @@ macOS uses ⌘Space for Spotlight by default. To let Sift own it, open **System 
 
 ### Allow system audio capture (for the visualizer)
 
-The visualizer taps system audio output via [`CATapDescription`](https://developer.apple.com/documentation/coreaudio/catapdescription). First time you open the launcher after a fresh install, macOS asks once for permission ("Sift would like to capture system audio"). Approve it. Without it the strip shows a `waveform.slash` icon in place of the bars and source pills stop populating.
+The visualizer taps system audio output via [`CATapDescription`](https://developer.apple.com/documentation/coreaudio/catapdescription). The first time you open the launcher after a fresh install, macOS asks once for permission ("Sift would like to capture system audio"). Approve it. Without it the strip shows a `waveform.slash` icon in place of the bars, and source pills stop populating.
 
 ### (Optional) Sudoers rule for sleep controls
 
@@ -86,7 +62,7 @@ If you want Sift to toggle sleep without a password prompt, install the sudoers 
 just sudoers
 ```
 
-This drops a minimal rule into `/etc/sudoers.d/sift` that allows only `/usr/bin/pmset disablesleep 0|1`. You'll be asked to confirm and enter your password once. The Settings → Sleep card shows a green check when the rule is in place.
+This writes `/etc/sudoers.d/sift`, which allows only `/usr/bin/pmset disablesleep 0|1`. sudo asks for your password once. **Settings → General → Sleep** shows a green check when the rule is in place.
 
 ## Usage
 
@@ -99,44 +75,36 @@ This drops a minimal rule into `/etc/sudoers.d/sift` that allows only `/usr/bin/
 | `↑` / `↓` | Move selection |
 | `→` | Expand an env-grouped bookmark into its variants |
 | `←` | Collapse back to the bookmark row |
-| `⌥C` | Copy the highlighted bookmark / env variant URL |
+| `⌥C` | Copy the highlighted bookmark or env variant URL |
 | `Enter` | Launch app / open bookmark / connect device / switch output / run command |
 | `Esc` | Dismiss |
 
 ### What you can search for
 
-Typing fuzzy-matches across everything in one list. Some examples:
+Examples:
 
 - `slack` → launches Slack.app
-- `disable sleep` → toggles `pmset disablesleep` (built-in command, ranks above apps)
+- `disable sleep` → toggles `pmset disablesleep`
 - `screenshot` → starts a region screenshot
-- `airpods` → connect/disconnect AirPods (Bluetooth)
-- `bose` → switch the active audio output to Bose
-- `admin` → if you have Local/Dev/Test/Prod admin bookmarks, they collapse into one row — `→` to pick
+- `airpods` → connects or disconnects AirPods (Bluetooth)
+- `bose` → switches the active audio output to Bose
 
-Result rows show their type in the trailing label (`DISCONNECT`, `SWITCH OUTPUT`, `SYSTEM`, `CAPTURE`, etc.). Active devices get an accent dot; the current audio output is labelled `ACTIVE OUTPUT`. Approximate matches are dropped from short queries to keep the list small.
+Apps rank above bookmarks when both match. Built-in commands (`sleep`, `screenshot`) rank above both. Short queries (one or two characters) show only tight matches, capped at 12 rows.
+
+Result rows show their type in the trailing label (`DISCONNECT`, `SWITCH OUTPUT`, `SYSTEM`, `CAPTURE`, etc.). Active devices get an accent dot, and the current audio output is labelled `ACTIVE OUTPUT`.
 
 ### Status indicators
 
-- **Now-playing strip** (toggleable) — described above; the audio visualizer, source pills, and device pill anchored to the bottom of the panel.
-- **Sleep eye** — small eye at the right of the search field: grey when sleep is enabled, yellow with a glow when sleep is disabled. Click to toggle.
-- **Screenshot button** — small marquee icon at the right of the search field starts a region capture.
-- **Menu bar icon** — the magnifying glass tints yellow when sleep is disabled.
+- **Sleep eye**: a small eye to the right of the search field. Grey when sleep is normal, yellow with a glow when sleep is disabled (`pmset disablesleep 1`). Click to toggle. The menu bar icon turns yellow in the same state.
+- **Screenshot button**: a marquee icon to the right of the search field starts a region capture.
 
 ### Menu bar
 
-Click the menu bar icon for a small frosted popover with Settings / Quit. Right-click does the same.
+Click the menu bar icon for a small frosted popover with Settings and Quit. Right-click does the same.
 
 ## Settings
 
-The settings window is organized as a sidebar with numbered sections:
-
-1. **Apps** — fuzzy filter the full app list, toggle which are searchable.
-2. **Bookmarks** — Zen browser import toggle + custom bookmarks (name + URL). Combined search toggle (apps + bookmarks in the launcher panel).
-3. **Devices** — now-playing strip toggle, search toggle (with audio-outputs sub-toggle), per-paired-BT-device opt-in list.
-4. **Position** — 7×7 grid picker with a live mini-preview of the panel anchor.
-5. **Shortcuts** — key recorder for launcher and bookmarks hotkeys, plus Reset to Defaults.
-6. **General** — Launch at login, Sleep (with sudoers status + copyable install commands), Screenshot region toggle, Backdrop (blur/dim with intensity slider, Psychedelic toggle with its own intensity slider).
+Settings is a sidebar with six panes: Apps, Bookmarks, Devices, Position, Shortcuts and General. The Bookmarks pane can import from Zen and Firefox. Launch at login, sleep controls, screenshot, and the backdrop (blur and dim while Sift is open) are in General.
 
 ## Configuration
 
@@ -148,7 +116,7 @@ User preferences live at:
 ~/Library/Application Support/Sift/usage.json
 ```
 
-`config.json` and `bookmarks.json` are missing/empty by default and Sift treats that as "use defaults." Removing them resets everything. `usage.json` tracks app launch counts + recency to bias ranking toward apps you actually use.
+`config.json` and `bookmarks.json` are missing or empty by default, and Sift treats that as "use defaults." Removing them resets everything. `usage.json` tracks app launch counts and recency to bias ranking toward apps you use.
 
 ## App icon
 
@@ -158,14 +126,13 @@ The icon is generated from `Resources/AppIcon.svg`:
 just icon   # rebuilds Resources/Sift.icns from the SVG
 ```
 
-`just build` regenerates it automatically if missing.
+`just build` regenerates it automatically if it is missing.
 
 ## Development
 
 ```bash
-just test       # run SiftCore unit tests
-just dev        # run unbundled (launch-at-login, sleep sudoers, and the audio tap all need the bundled .app)
-just clean      # remove .build and build/ artifacts
+just test       # SiftCore unit tests
+just dev        # unbundled; launch-at-login and the audio tap need the bundled .app
 ```
 
-Debug log lands at `/tmp/sift-debug.log` (errors and one-time setup events only — quiet during normal use).
+Set `SIFT_DEBUG=1` to write a debug log to `/tmp/sift-debug.log`. Without it, nothing is logged.
